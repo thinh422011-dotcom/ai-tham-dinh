@@ -3,8 +3,8 @@
 **Nghiên cứu tác động của video ngắn đến hành vi mua bốc đồng ở học sinh trung học phổ thông và giải pháp can thiệp số WAIT-10 tích hợp trợ lý AI**
 
 Lĩnh vực: Khoa học xã hội và hành vi · Sơn La, 2026
-Học sinh: Trương Lê Hải Minh (11 Anh 2), Bùi Đức Thịnh (11 Toán 2) – Trường THPT Chuyên Sơn La
-Giáo viên hướng dẫn: Nguyễn Cao Dư – Trường THPT Chuyên Sơn La
+Học sinh: Trương Lê Hải Minh (11 Anh 2), Bùi Đức Thịnh (11 Toán 2)
+Giáo viên hướng dẫn: Nguyễn Cao Dư
 
 ## Thành phần
 
