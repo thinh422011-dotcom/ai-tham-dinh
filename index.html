@@ -1021,6 +1021,10 @@ h3.block-title { font-family:var(--display); font-weight:400; font-size:25px; le
   .mg-bill.is-shake { animation:mgShake .5s; }
   .panel:not([hidden]) .panel__head::after { animation:boltStrike .8s ease-out both; }
 }
+/* Hộp lưu ý nổi bật hơn */
+.ft-disclaimer { background:#fdf0b5; border:2.5px solid var(--black); border-left:8px solid var(--c-w); border-radius:6px; box-shadow:4px 4px 0 var(--black); color:#1a1d3a; padding:12px 16px; line-height:1.55; }
+.ft-disclaimer span { color:var(--c-w); font-size:18px; line-height:1.3; }
+.ft-disclaimer p b { font-weight:800; }
 </style>
 </head>
 <body>
@@ -1270,7 +1274,7 @@ h3.block-title { font-family:var(--display); font-weight:400; font-size:25px; le
           <div class="grid grid--3 mt-rules">
             <div class="card mt-rule"><span class="mt-rule__n">1</span><b>Nút luôn có sẵn</b><p>“Để giỏ 24 giờ” và “Bỏ qua” hiện từ bước W. Nút “Mua” chỉ mở ở bước 10, sau khi đồng hồ về 0.</p></div>
             <div class="card mt-rule"><span class="mt-rule__n">2</span><b>Đồng hồ theo giờ thật</b><p>Lưu thời điểm bắt đầu, nên chuyển tab, khóa màn hình hay tải lại trang vẫn chạy chính xác, không đặt lại từ 10:00.</p></div>
-            <div class="card mt-rule"><span class="mt-rule__n">3</span><b>Miễn trừ luôn ở đầu trang</b><p>“Thông tin từ trợ lý AI chỉ là gợi ý để bạn suy nghĩ, có thể sai. Hãy tự kiểm tra trước khi quyết định. Website không bán hàng và không nhận tiền từ người bán nào.”</p></div>
+            <div class="card mt-rule"><span class="mt-rule__n">3</span><b>Miễn trừ luôn ở đầu trang</b><p>“Lưu ý: Phản hồi từ trợ lý AI chỉ mang tính gợi mở tư duy, không thay thế quyết định của bạn và có thể chưa hoàn toàn chính xác. Hãy tự kiểm chứng thông tin trước khi chi tiêu. Đây là sản phẩm nghiên cứu KHKT, chỉ phục vụ mục đích nghiên cứu giáo dục; hoàn toàn độc lập và không liên kết bán hàng.”</p></div>
             <div class="card mt-rule"><span class="mt-rule__n">4</span><b>Không thúc đẩy mua</b><p>Tuyệt đối không có cụm “Nên mua ngay”, không gợi ý mua thêm hay gom đơn để được miễn phí vận chuyển.</p></div>
             <div class="card mt-rule"><span class="mt-rule__n">5</span><b>Giọng văn không phán xét</b><p>Xưng “mình”, gọi “bạn”. MUỐN không có gì sai, chỉ cần biết đó là MUỐN.</p></div>
             <div class="card mt-rule"><span class="mt-rule__n">6</span><b>Điện thoại trước</b><p>Thiết kế ưu tiên điện thoại: một cột, chữ to, nút to.</p></div>
@@ -1528,7 +1532,7 @@ h3.block-title { font-family:var(--display); font-weight:400; font-size:25px; le
         <!-- Miễn trừ: luôn hiện ở đầu trang -->
         <div class="ft-disclaimer" role="note">
           <span aria-hidden="true">ⓘ</span>
-          <p>Thông tin từ trợ lý AI chỉ là gợi ý để bạn suy nghĩ, có thể sai. Hãy tự kiểm tra trước khi quyết định. Website không bán hàng và không nhận tiền từ người bán nào.</p>
+          <p><b>Lưu ý:</b> Phản hồi từ trợ lý AI chỉ mang tính gợi mở tư duy, không thay thế quyết định của bạn và có thể chưa hoàn toàn chính xác. Hãy tự kiểm chứng thông tin trước khi chi tiêu.<br>Đây là sản phẩm nghiên cứu KHKT, chỉ phục vụ mục đích nghiên cứu giáo dục; hoàn toàn độc lập và không liên kết bán hàng.</p>
         </div>
 
         <!-- 6 nguyên tắc chung cho mọi màn hình (áp dụng ở mọi bước W–A–I–T–10) -->
@@ -1783,7 +1787,7 @@ h3.block-title { font-family:var(--display); font-weight:400; font-size:25px; le
 
         <div class="ft-disclaimer" role="note">
           <span aria-hidden="true">ⓘ</span>
-          <p>Thông tin từ trợ lý AI chỉ là gợi ý để bạn suy nghĩ, có thể sai. Hãy tự kiểm tra trước khi quyết định. Website không bán hàng và không nhận tiền từ người bán nào.</p>
+          <p><b>Lưu ý:</b> Phản hồi từ trợ lý AI chỉ mang tính gợi mở tư duy, không thay thế quyết định của bạn và có thể chưa hoàn toàn chính xác. Hãy tự kiểm chứng thông tin trước khi chi tiêu.<br>Đây là sản phẩm nghiên cứu KHKT, chỉ phục vụ mục đích nghiên cứu giáo dục; hoàn toàn độc lập và không liên kết bán hàng.</p>
         </div>
         <div class="an-tip">
           <p>🛑 <b>Đang muốn bấm “Mua ngay”?</b> Hãy đi đủ 5 bước và dừng 10 phút ở tab WAIT-10.</p>
