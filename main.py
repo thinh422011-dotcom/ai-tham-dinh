@@ -30,9 +30,7 @@ if not GEMINI_API_KEY:
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
 FALLBACK_MODELS = [
     "gemini-3.5-flash-lite",
-    "gemini-2.5-flash-lite",
     "gemini-3.1-flash-lite",
-    "gemini-2.5-flash",
     "gemini-3.8-flash",
 ]
 _working_model: str | None = None
@@ -369,8 +367,7 @@ Nhu cầu: {need}
 </du_lieu>
 Tuyệt đối KHÔNG lặp lại hay diễn đạt gần giống các câu đã dùng:
 {avoid or "(chưa có)"}
-Mã ngẫu nhiên để đa dạng hóa: {seed}
-Chỉ trả về duy nhất câu hỏi, không dấu ngoặc kép, không giải thích."""
+Chỉ trả về duy nhất câu hỏi, không dấu ngoặc kép, không số, không giải thích."""
 
     try:
         response = await generate_fast(

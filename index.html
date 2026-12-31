@@ -137,6 +137,7 @@ h3.block-title { font-size: 19px; margin: 32px 0 12px; }
 .tag-ph { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #fff4d6; color: #8a5a00; margin-left: 6px; vertical-align: middle; }
 
 .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 600; font-size: 15px; }
+.btn[hidden], [hidden] { display: none !important; }
 .btn:hover { background: var(--surface-2); }
 .btn--primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn--primary:hover { background: #0c5f58; }
@@ -785,12 +786,13 @@ button.mt-flow__step::after { content: none !important; }
 /* =========================================================
    4. POPUP "THÔNG TIN & NGUỒN"  (xem Phần 2)
    ========================================================= */
-.modal { width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 48px); border: 0; border-radius: 16px; padding: 0; color: var(--ink); box-shadow: 0 20px 50px rgba(15, 23, 42, .25); }
+.modal { width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 48px); border: 0; border-radius: 16px; padding: 0; color: var(--ink); box-shadow: 0 20px 50px rgba(15, 23, 42, .25); overflow: hidden; }
+.modal[open] { display: flex; flex-direction: column; }
 .modal::backdrop { background: rgba(15, 23, 42, .45); }
-.modal__head { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); }
+.modal__head { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px; border-bottom: 1px solid var(--line); position: relative; z-index: 20; flex: 0 0 auto; background: var(--surface); }
 .modal__head h2 { margin: 0; font-size: 20px; }
-.modal__close { border: 0; background: var(--surface-2); width: 34px; height: 34px; border-radius: 8px; }
-.modal__body { padding: 6px 22px 22px; }
+.modal__close { border: 0; background: var(--surface-2); width: 34px; height: 34px; border-radius: 8px; flex: 0 0 34px; }
+.modal__body { padding: 6px 22px 22px; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
 .modal__body h4 { margin: 18px 0 4px; font-size: 15.5px; }
 .modal__body p, .modal__refs { margin: 0; color: var(--mute); font-size: 15px; }
 .modal__refs { padding-left: 20px; font-size: 14px; }
@@ -2154,38 +2156,41 @@ h3.block-title { font-family:var(--display); font-weight:400; font-size:25px; le
       </div>
     </div>
 
-    <div class="inst-card inst-card--hi" id="instPwaCard">
-      <h4>💻📱 Cách 1 · Cài trực tiếp từ trình duyệt (Khuyên dùng)</h4>
-      <p id="instPwaDesc">Cài nhanh Mini App lên màn hình máy tính (Windows / macOS) hoặc điện thoại Android chỉ với 1 chạm, tự động cập nhật mỗi khi có bản mới.</p>
-      <div class="inst-actions">
-        <button class="btn btn--primary" id="btnPwaInstallNow" hidden>⬇ Cài đặt ngay (1 chạm)</button>
-      </div>
-      <ol id="instPwaManual">
-        <li>Trên <b>Máy tính (Chrome / Edge)</b>: bấm biểu tượng cài đặt <b>⊕</b> ở góc phải thanh địa chỉ → chọn <b>Cài đặt</b>.</li>
-        <li>Trên <b>Điện thoại Android (Chrome)</b>: bấm nút <b>⋮</b> góc trên bên phải → chọn <b>Thêm vào màn hình chính / Cài đặt ứng dụng</b>.</li>
-      </ol>
-    </div>
-
-    <div class="inst-card" id="instApkCard">
-      <h4>🤖 Cách 2 · Tải file cài đặt .APK (Android)</h4>
-      <p>Cài độc lập như ứng dụng Android thật mà không cần lên CH Play. Giao diện &amp; Mini Game chạy trực tiếp trên máy, cực mượt kể cả khi không có mạng.</p>
-      <div class="inst-actions">
-        <a class="btn btn--primary" id="btnApkDownload" href="#" target="_blank" rel="noopener" hidden>📦 Tải WAIT-10 (.APK)</a>
-        <span class="inst-note" id="instApkPending" style="margin:0!important;">Sau khi đẩy mã nguồn lên GitHub, gắn link Release <code>.apk</code> vào biến <code>APK_DOWNLOAD_URL</code> trong <code>index.html</code> để bật nút tải trực tiếp.</span>
-      </div>
-      <ol style="margin-top:10px;">
-        <li>Tải file <b>WAIT10-miniapp.apk</b> về điện thoại Android.</li>
-        <li>Mở file vừa tải → nếu máy hỏi, chọn <b>Cho phép cài đặt từ nguồn này</b> → bấm <b>Cài đặt</b>.</li>
-      </ol>
-    </div>
-
+    <!-- Cách 1: iPhone / iPad (iOS) — đặt lên đầu -->
     <div class="inst-card" id="instIosCard">
-      <h4>🍎 Cách 3 · Thêm lên iPhone / iPad (iOS)</h4>
-      <p>Apple không dùng file APK, bạn chỉ mất 5 giây trên trình duyệt <b>Safari</b> để tạo Mini App toàn màn hình:</p>
+      <h4>🍎 Cách 1 · Thêm lên iPhone / iPad (iOS)</h4>
+      <p>Chỉ mất 5 giây trên trình duyệt <b>Safari</b> để tạo Mini App WAIT-10 toàn màn hình ngay ngoài màn hình chính:</p>
       <ol>
         <li>Mở trang web này bằng trình duyệt <b>Safari</b>.</li>
         <li>Bấm nút <b>Chia sẻ (⬆)</b> ở thanh dưới màn hình.</li>
         <li>Cuộn xuống chọn <b>Thêm vào Màn hình chính (Add to Home Screen)</b> → bấm <b>Thêm</b>.</li>
+      </ol>
+    </div>
+
+    <!-- Cách 2: Điện thoại Android (PWA 1 chạm hoặc file .APK) -->
+    <div class="inst-card" id="instApkCard">
+      <h4>🤖 Cách 2 · Điện thoại Android (Cài nhanh hoặc file .APK)</h4>
+      <p>Bạn có thể cài trực tiếp 1 chạm từ trình duyệt Chrome (tự cập nhật) hoặc cài bằng file <b>.APK</b> độc lập không cần CH Play.</p>
+      <div class="inst-actions">
+        <button class="btn btn--primary" id="btnAndroidPwaNow" hidden>⬇ Cài đặt ngay trên Android (1 chạm)</button>
+        <a class="btn btn--primary" id="btnApkDownload" href="#" target="_blank" rel="noopener" hidden>📦 Tải WAIT-10 (.APK)</a>
+      </div>
+      <ol style="margin-top:10px;">
+        <li><b>Cài nhanh từ Chrome:</b> bấm nút <b>⋮</b> góc trên bên phải → chọn <b>Thêm vào màn hình chính / Cài đặt ứng dụng</b>.</li>
+        <li><b>Cài qua file .APK:</b> tải file <b>WAIT10-miniapp.apk</b> → mở file → chọn <b>Cho phép cài đặt từ nguồn này</b> (nếu máy hỏi) → bấm <b>Cài đặt</b>.</li>
+      </ol>
+    </div>
+
+    <!-- Cách 3: Máy tính (Windows / macOS) — đặt xuống cuối -->
+    <div class="inst-card" id="instPwaCard">
+      <h4>💻 Cách 3 · Cài trên Máy tính (Windows / macOS)</h4>
+      <p id="instPwaDesc">Cài nhanh Mini App lên màn hình máy tính bằng Chrome hoặc Edge để mở thành cửa sổ ứng dụng riêng, dùng được cả khi mất mạng.</p>
+      <div class="inst-actions">
+        <button class="btn btn--primary" id="btnPwaInstallNow" hidden>⬇ Cài đặt ngay trên máy tính (1 chạm)</button>
+      </div>
+      <ol id="instPwaManual" style="margin-top:10px;">
+        <li>Mở trang web này bằng <b>Chrome</b> hoặc <b>Microsoft Edge</b> (cửa sổ thường, không dùng ẩn danh).</li>
+        <li>Bấm biểu tượng cài đặt <b>⊕</b> ở góc phải thanh địa chỉ → chọn <b>Cài đặt (Install)</b>.</li>
       </ol>
     </div>
 
@@ -3972,10 +3977,10 @@ showTab(hashTab() || 'overview');
   const btnTop = document.getElementById('btnInstallTop');
   const btnClose = document.getElementById('installClose');
   const btnPwaNow = document.getElementById('btnPwaInstallNow');
+  const btnAndroidPwaNow = document.getElementById('btnAndroidPwaNow');
   const pwaManual = document.getElementById('instPwaManual');
   const pwaDesc = document.getElementById('instPwaDesc');
   const btnApk = document.getElementById('btnApkDownload');
-  const apkPending = document.getElementById('instApkPending');
   const iosCard = document.getElementById('instIosCard');
   const pwaCard = document.getElementById('instPwaCard');
   const apkCard = document.getElementById('instApkCard');
@@ -3983,26 +3988,30 @@ showTab(hashTab() || 'overview');
   if (APK_DOWNLOAD_URL && btnApk) {
     btnApk.href = APK_DOWNLOAD_URL;
     btnApk.hidden = false;
-    if (apkPending) apkPending.hidden = true;
   }
 
   const ua = navigator.userAgent || '';
   const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isAndroid = /Android/i.test(ua);
-  if (isIOS && iosCard && pwaCard) {
+  if (isIOS && iosCard) {
     iosCard.classList.add('inst-card--hi');
-    pwaCard.classList.remove('inst-card--hi');
   } else if (isAndroid && apkCard) {
     apkCard.classList.add('inst-card--hi');
+  } else if (pwaCard) {
+    pwaCard.classList.add('inst-card--hi');
   }
 
   let deferredPrompt = null;
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
     deferredPrompt = e;
-    if (btnPwaNow) btnPwaNow.hidden = false;
-    if (pwaManual) pwaManual.hidden = true;
-    if (pwaDesc) pwaDesc.textContent = 'Trình duyệt của bạn hỗ trợ cài Mini App trực tiếp ngay bây giờ. Bấm nút bên dưới để thêm WAIT-10 vào màn hình chính!';
+    if (isAndroid) {
+      if (btnAndroidPwaNow) btnAndroidPwaNow.hidden = false;
+    } else {
+      if (btnPwaNow) btnPwaNow.hidden = false;
+      if (pwaManual) pwaManual.hidden = true;
+      if (pwaDesc) pwaDesc.textContent = 'Trình duyệt máy tính của bạn hỗ trợ cài Mini App trực tiếp ngay bây giờ. Bấm nút bên dưới để thêm WAIT-10 lên Desktop!';
+    }
   });
 
   window.addEventListener('appinstalled', () => {
@@ -4017,6 +4026,7 @@ showTab(hashTab() || 'overview');
     try { await deferredPrompt.userChoice; } catch (e) {}
     deferredPrompt = null;
     if (btnPwaNow) btnPwaNow.hidden = true;
+    if (btnAndroidPwaNow) btnAndroidPwaNow.hidden = true;
     if (pwaManual) pwaManual.hidden = false;
     return true;
   }
@@ -4032,6 +4042,7 @@ showTab(hashTab() || 'overview');
     else openInstallModal();
   });
   if (btnPwaNow) btnPwaNow.addEventListener('click', triggerPwaInstall);
+  if (btnAndroidPwaNow) btnAndroidPwaNow.addEventListener('click', triggerPwaInstall);
   if (btnClose) btnClose.addEventListener('click', () => installModal.close());
   if (installModal) installModal.addEventListener('click', e => { if (e.target === installModal) installModal.close(); });
 
