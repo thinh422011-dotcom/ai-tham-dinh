@@ -3946,6 +3946,10 @@ showTab(hashTab() || 'overview');
 
   /* 1. Đăng ký Service Worker cho chế độ Offline (chỉ chạy khi mở qua HTTP/HTTPS web) */
   if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !isNativeApk) {
+    let swReloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!swReloaded) { swReloaded = true; location.reload(); }
+    });
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/sw.js', { scope: '/' })
         .then(reg => { try { reg.update(); } catch (e) {} })

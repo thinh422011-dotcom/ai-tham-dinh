@@ -3,7 +3,7 @@
    - Giao diện, Google Fonts (Anton, Be Vietnam Pro), tài liệu, WAIT-10, Mini Game chạy được khi offline.
    - Các API AI (/api/*, /health) luôn đi mạng trực tiếp, không cache.
    ========================================================= */
-const CACHE_NAME = 'wait10-miniapp-v7';
+const CACHE_NAME = 'wait10-miniapp-v8';
 const PRECACHE_URLS = [
   '/',
   '/manifest.webmanifest',
@@ -65,10 +65,10 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname === '/health') return;
 
-  // Trang HTML chính: Network-First (luôn lấy bản mới khi có mạng, offline lấy từ cache)
+  // Trang HTML chính: Network-First bỏ qua HTTP cache cũ để luôn nhận bản cập nhật mới nhất
   if (req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
     event.respondWith(
-      fetch(req)
+      fetch(new Request(req, { cache: 'no-store' }))
         .then(res => {
           if (res && res.ok) {
             const copy = res.clone();

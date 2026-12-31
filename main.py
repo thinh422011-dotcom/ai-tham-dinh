@@ -26,9 +26,16 @@ app.add_middleware(
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 if not GEMINI_API_KEY:
     raise RuntimeError("Thiếu biến môi trường GEMINI_API_KEY")
-# Dùng đúng dòng Gemini 3.x đang được Google hỗ trợ (3.8-flash mới nhất, dự phòng 3.6-flash bản gốc)
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash"
-FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-3.6-flash"]
+# Ưu tiên dòng flash-lite siêu tốc (1-3 giây) đã xác nhận có trên API key, dự phòng lần lượt tới bản đầy đủ
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+FALLBACK_MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-2.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-3.8-flash",
+]
+_working_model: str | None = None
 
 BASE_DIR = Path(__file__).parent
 STATIC_DIR = BASE_DIR / "static"
@@ -49,21 +56,15 @@ def too_many(ip: str) -> bool:
 client = genai.Client(api_key=GEMINI_API_KEY)
 
 
-async def generate_fast(prompt: str, *, json_mode: bool, temperature: float, max_tokens: int):
-    """Gọi Gemini ưu tiên tốc độ, KHÔNG cộng dồn timeout.
-    Chỉ thử cấu hình thinking khác khi API từ chối nhanh (lỗi 400 trong <1s)."""
-    candidates = []
-    for m in [GEMINI_MODEL, *FALLBACK_MODELS]:
-        if m and m not in candidates:
-            candidates.append(m)
-
+async def _call_single_model(model_name: str, prompt: str, *, json_mode: bool, temperature: float, max_tokens: int, timeout: float):
+    """Gọi một model cụ thể, tự tắt thinking để tối ưu tốc độ (1-4 giây)."""
     base_kwargs = {"temperature": temperature, "max_output_tokens": max_tokens}
     if json_mode:
         base_kwargs["response_mime_type"] = "application/json"
 
     thinking_attempts = []
     if hasattr(types, "ThinkingConfig"):
-        for kw in ({"thinking_level": "MINIMAL"}, {"thinking_budget": 0}):
+        for kw in ({"thinking_budget": 0}, {"thinking_level": "MINIMAL"}):
             try:
                 thinking_attempts.append(types.ThinkingConfig(**kw))
             except Exception:
@@ -71,33 +72,48 @@ async def generate_fast(prompt: str, *, json_mode: bool, temperature: float, max
     thinking_attempts.append(None)
 
     last_err = None
+    for tc in thinking_attempts:
+        cfg_kwargs = dict(base_kwargs)
+        if tc is not None:
+            cfg_kwargs["thinking_config"] = tc
+        try:
+            return await asyncio.wait_for(
+                client.aio.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(**cfg_kwargs),
+                ),
+                timeout=timeout,
+            )
+        except Exception as e:
+            last_err = e
+            msg = str(e).lower()
+            if tc is not None and any(k in msg for k in ("thinking", "budget", "level", "invalid_argument", "unsupported", "400")):
+                continue
+            raise
+    raise last_err or RuntimeError(f"Model {model_name} không phản hồi.")
+
+
+async def generate_fast(prompt: str, *, json_mode: bool, temperature: float, max_tokens: int):
+    """Gọi Gemini ưu tiên tốc độ (1-4 giây) và ghi nhớ model chạy mượt nhất cho các lượt sau."""
+    global _working_model
+    candidates = []
+    for m in [_working_model, GEMINI_MODEL, *FALLBACK_MODELS]:
+        if m and m not in candidates:
+            candidates.append(m)
+
+    last_err = None
     for model_name in candidates:
-        for tc in thinking_attempts:
-            cfg_kwargs = dict(base_kwargs)
-            if tc is not None:
-                cfg_kwargs["thinking_config"] = tc
-            try:
-                return await asyncio.wait_for(
-                    client.aio.models.generate_content(
-                        model=model_name,
-                        contents=prompt,
-                        config=types.GenerateContentConfig(**cfg_kwargs),
-                    ),
-                    timeout=50.0,
-                )
-            except asyncio.TimeoutError as e:
-                # Đã chờ 50s -> không thử lại nối tiếp để tránh treo >100s
-                raise TimeoutError(f"Model {model_name} phản hồi quá 50 giây") from e
-            except Exception as e:
-                last_err = e
-                msg = str(e).lower()
-                # Model không tồn tại (404) -> đổi sang model dự phòng ngay
-                if "404" in msg or "not_found" in msg or "no longer available" in msg:
-                    break
-                # Lỗi 400 do tham số thinking không hỗ trợ -> thử cấu hình tiếp theo cùng model
-                if tc is not None and any(k in msg for k in ("thinking", "budget", "level", "invalid_argument", "unsupported", "400")):
-                    continue
-                break
+        per_model_timeout = 18.0 if "lite" in model_name else 35.0
+        try:
+            res = await _call_single_model(
+                model_name, prompt, json_mode=json_mode, temperature=temperature, max_tokens=max_tokens, timeout=per_model_timeout
+            )
+            _working_model = model_name
+            return res
+        except Exception as e:
+            last_err = e
+            continue
     raise last_err or RuntimeError("Không gọi được mô hình AI.")
 
 
@@ -165,35 +181,26 @@ def favicon():
 
 @app.get("/health")
 def health():
-    return {"status": "Server Python đang hoạt động bình thường!", "model": GEMINI_MODEL}
+    return {
+        "status": "Server Python đang hoạt động bình thường!",
+        "model": _working_model or GEMINI_MODEL,
+    }
 
 
 @app.get("/api/debug-ai")
 async def debug_ai():
-    """Kiểm tra nhanh danh sách model flash khả dụng và đo tốc độ phản hồi thực tế (không lộ API key)."""
-    available = []
-    try:
-        for m in client.models.list():
-            name = getattr(m, "name", "") or ""
-            if "flash" in name.lower():
-                available.append(name.replace("models/", ""))
-    except Exception as e:
-        available = [f"list_error: {str(e)[:120]}"]
+    """Đo tốc độ song song các model flash-lite trên API key hiện tại (không lộ API key)."""
+    async def bench(m: str):
+        t0 = time.time()
+        try:
+            r = await _call_single_model(m, "Trả lời đúng 1 từ: OK", json_mode=False, temperature=0.1, max_tokens=16, timeout=15.0)
+            return {"model": m, "ok": True, "sec": round(time.time() - t0, 2), "reply": (r.text or "").strip()[:30]}
+        except Exception as e:
+            return {"model": m, "ok": False, "sec": round(time.time() - t0, 2), "error": str(e)[:120]}
 
-    t0 = time.time()
-    test_result = {}
-    try:
-        res = await generate_fast("Trả lời đúng 1 từ: OK", json_mode=False, temperature=0.1, max_tokens=20)
-        test_result = {"ok": True, "sec": round(time.time() - t0, 2), "reply": (res.text or "").strip()[:50]}
-    except Exception as e:
-        test_result = {"ok": False, "sec": round(time.time() - t0, 2), "error": str(e)[:200]}
-
-    return {
-        "configured_model": GEMINI_MODEL,
-        "has_thinking_config": hasattr(types, "ThinkingConfig"),
-        "flash_models": available[:15],
-        "ping_test": test_result,
-    }
+    targets = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash"]
+    results = await asyncio.gather(*(bench(m) for m in targets))
+    return {"configured_model": GEMINI_MODEL, "active_model": _working_model, "benchmarks": results}
 
 
 @app.post("/api/analyze")
