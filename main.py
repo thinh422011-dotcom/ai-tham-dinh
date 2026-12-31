@@ -26,9 +26,9 @@ app.add_middleware(
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 if not GEMINI_API_KEY:
     raise RuntimeError("Thiếu biến môi trường GEMINI_API_KEY")
-# Đổi mặc định từ "gemini-3.6-flash" (không tồn tại) sang "gemini-2.5-flash"
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
-FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"]
+# Dùng đúng dòng Gemini 3.x đang được Google hỗ trợ (3.8-flash mới nhất, dự phòng 3.6-flash bản gốc)
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash"
+FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-3.6-flash"]
 
 BASE_DIR = Path(__file__).parent
 STATIC_DIR = BASE_DIR / "static"
@@ -50,8 +50,8 @@ client = genai.Client(api_key=GEMINI_API_KEY)
 
 
 async def generate_fast(prompt: str, *, json_mode: bool, temperature: float, max_tokens: int):
-    """Gọi Gemini ưu tiên tốc độ (tắt/giảm thinking để trả lời trong 2-5 giây thay vì treo >60s).
-    Tự động dự phòng nếu model hiện tại không hỗ trợ thinking_budget=0 hoặc bị quá tải."""
+    """Gọi Gemini 3.x ưu tiên tốc độ (giảm thinking level/budget để phản hồi trong vài giây thay vì treo >60s).
+    Tự động dự phòng nếu SDK/model không nhận tham số thinking hoặc bị quá tải."""
     candidates = []
     for m in [GEMINI_MODEL, *FALLBACK_MODELS]:
         if m and m not in candidates:
@@ -61,11 +61,14 @@ async def generate_fast(prompt: str, *, json_mode: bool, temperature: float, max
     if json_mode:
         base_kwargs["response_mime_type"] = "application/json"
 
-    # Danh sách cấu hình thinking từ nhanh nhất → tương thích rộng nhất
+    # Xây dựng danh sách cấu hình thinking an toàn (không bao giờ crash dù bản SDK google-genai nào)
     thinking_attempts = []
     if hasattr(types, "ThinkingConfig"):
-        thinking_attempts.append(types.ThinkingConfig(thinking_budget=0))
-        thinking_attempts.append(types.ThinkingConfig(thinking_budget=128))
+        for kw in ({"thinking_level": "MINIMAL"}, {"thinking_level": "LOW"}, {"thinking_budget": 0}):
+            try:
+                thinking_attempts.append(types.ThinkingConfig(**kw))
+            except Exception:
+                pass
     thinking_attempts.append(None)
 
     last_err = None
@@ -81,15 +84,20 @@ async def generate_fast(prompt: str, *, json_mode: bool, temperature: float, max
                         contents=prompt,
                         config=types.GenerateContentConfig(**cfg_kwargs),
                     ),
-                    timeout=22.0,
+                    timeout=35.0 if tc is None else 20.0,
                 )
             except Exception as e:
                 last_err = e
                 msg = str(e).lower()
-                # Lỗi do model không hỗ trợ thinking_budget -> thử cấu hình thinking tiếp theo cùng model
-                if tc is not None and any(k in msg for k in ("thinking", "budget", "invalid_argument", "unsupported")):
+                # Model không tồn tại (404) -> chuyển ngay sang model dự phòng khác
+                if "404" in msg or "not_found" in msg or "no longer available" in msg:
+                    break
+                # Lỗi do tham số thinking không tương thích -> thử cấu hình thinking tiếp theo cùng model
+                if tc is not None and any(k in msg for k in ("thinking", "budget", "level", "invalid_argument", "unsupported", "400")):
                     continue
-                # Lỗi timeout, 404 model không tồn tại, 429/503 quá tải -> chuyển sang model dự phòng
+                # Timeout hoặc lỗi mạng/503 -> thử cấu hình không thinking hoặc model dự phòng
+                if tc is not None:
+                    continue
                 break
     raise last_err or RuntimeError("Không gọi được mô hình AI.")
 
