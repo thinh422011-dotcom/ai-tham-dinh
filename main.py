@@ -50,8 +50,8 @@ client = genai.Client(api_key=GEMINI_API_KEY)
 
 
 async def generate_fast(prompt: str, *, json_mode: bool, temperature: float, max_tokens: int):
-    """Gọi Gemini 3.x ưu tiên tốc độ (giảm thinking level/budget để phản hồi trong vài giây thay vì treo >60s).
-    Tự động dự phòng nếu SDK/model không nhận tham số thinking hoặc bị quá tải."""
+    """Gọi Gemini ưu tiên tốc độ, KHÔNG cộng dồn timeout.
+    Chỉ thử cấu hình thinking khác khi API từ chối nhanh (lỗi 400 trong <1s)."""
     candidates = []
     for m in [GEMINI_MODEL, *FALLBACK_MODELS]:
         if m and m not in candidates:
@@ -61,10 +61,9 @@ async def generate_fast(prompt: str, *, json_mode: bool, temperature: float, max
     if json_mode:
         base_kwargs["response_mime_type"] = "application/json"
 
-    # Xây dựng danh sách cấu hình thinking an toàn (không bao giờ crash dù bản SDK google-genai nào)
     thinking_attempts = []
     if hasattr(types, "ThinkingConfig"):
-        for kw in ({"thinking_level": "MINIMAL"}, {"thinking_level": "LOW"}, {"thinking_budget": 0}):
+        for kw in ({"thinking_level": "MINIMAL"}, {"thinking_budget": 0}):
             try:
                 thinking_attempts.append(types.ThinkingConfig(**kw))
             except Exception:
@@ -84,19 +83,19 @@ async def generate_fast(prompt: str, *, json_mode: bool, temperature: float, max
                         contents=prompt,
                         config=types.GenerateContentConfig(**cfg_kwargs),
                     ),
-                    timeout=35.0 if tc is None else 20.0,
+                    timeout=50.0,
                 )
+            except asyncio.TimeoutError as e:
+                # Đã chờ 50s -> không thử lại nối tiếp để tránh treo >100s
+                raise TimeoutError(f"Model {model_name} phản hồi quá 50 giây") from e
             except Exception as e:
                 last_err = e
                 msg = str(e).lower()
-                # Model không tồn tại (404) -> chuyển ngay sang model dự phòng khác
+                # Model không tồn tại (404) -> đổi sang model dự phòng ngay
                 if "404" in msg or "not_found" in msg or "no longer available" in msg:
                     break
-                # Lỗi do tham số thinking không tương thích -> thử cấu hình thinking tiếp theo cùng model
+                # Lỗi 400 do tham số thinking không hỗ trợ -> thử cấu hình tiếp theo cùng model
                 if tc is not None and any(k in msg for k in ("thinking", "budget", "level", "invalid_argument", "unsupported", "400")):
-                    continue
-                # Timeout hoặc lỗi mạng/503 -> thử cấu hình không thinking hoặc model dự phòng
-                if tc is not None:
                     continue
                 break
     raise last_err or RuntimeError("Không gọi được mô hình AI.")
@@ -167,6 +166,34 @@ def favicon():
 @app.get("/health")
 def health():
     return {"status": "Server Python đang hoạt động bình thường!", "model": GEMINI_MODEL}
+
+
+@app.get("/api/debug-ai")
+async def debug_ai():
+    """Kiểm tra nhanh danh sách model flash khả dụng và đo tốc độ phản hồi thực tế (không lộ API key)."""
+    available = []
+    try:
+        for m in client.models.list():
+            name = getattr(m, "name", "") or ""
+            if "flash" in name.lower():
+                available.append(name.replace("models/", ""))
+    except Exception as e:
+        available = [f"list_error: {str(e)[:120]}"]
+
+    t0 = time.time()
+    test_result = {}
+    try:
+        res = await generate_fast("Trả lời đúng 1 từ: OK", json_mode=False, temperature=0.1, max_tokens=20)
+        test_result = {"ok": True, "sec": round(time.time() - t0, 2), "reply": (res.text or "").strip()[:50]}
+    except Exception as e:
+        test_result = {"ok": False, "sec": round(time.time() - t0, 2), "error": str(e)[:200]}
+
+    return {
+        "configured_model": GEMINI_MODEL,
+        "has_thinking_config": hasattr(types, "ThinkingConfig"),
+        "flash_models": available[:15],
+        "ping_test": test_result,
+    }
 
 
 @app.post("/api/analyze")

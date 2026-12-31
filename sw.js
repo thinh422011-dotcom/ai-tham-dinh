@@ -3,7 +3,7 @@
    - Giao diện, Google Fonts (Anton, Be Vietnam Pro), tài liệu, WAIT-10, Mini Game chạy được khi offline.
    - Các API AI (/api/*, /health) luôn đi mạng trực tiếp, không cache.
    ========================================================= */
-const CACHE_NAME = 'wait10-miniapp-v5';
+const CACHE_NAME = 'wait10-miniapp-v7';
 const PRECACHE_URLS = [
   '/',
   '/manifest.webmanifest',

@@ -1775,7 +1775,7 @@ h3.block-title { font-family:var(--display); font-weight:400; font-size:25px; le
 
           <!-- 8 khối kết quả, đúng thứ tự đặc tả -->
           <div class="ft-results" id="ft-results" hidden>
-            <div class="ft-ai-off" id="ft-aiOff" hidden><span>⚠️ Chưa kết nối được trợ lý AI. Các phần tự tính và tự kiểm chứng vẫn dùng được, đồng hồ 10 phút vẫn chạy.</span> <button type="button" class="btn ft-btn-sm" id="ft-retryAi" style="margin-left:8px;">↻ Thử lại AI</button></div>
+            <div class="ft-ai-off" id="ft-aiOff" hidden><span id="ft-aiErrMsg">⚠️ Chưa kết nối được trợ lý AI. Các phần tự tính và tự kiểm chứng vẫn dùng được, đồng hồ 10 phút vẫn chạy.</span> <button type="button" class="btn ft-btn-sm" id="ft-retryAi" style="margin-left:8px;">↻ Thử lại AI</button></div>
 
             <div class="ft-block"><div class="ft-block__head"><span class="ft-block__n">1</span><b>Quy đổi giá</b><span class="mt-who mt-who--web">Website tự tính</span></div>
               <div class="ft-conv" id="ft-conv"></div></div>
@@ -1929,7 +1929,7 @@ h3.block-title { font-family:var(--display); font-weight:400; font-size:25px; le
         <div class="card ft-screen an-out" id="an-results" hidden>
           <div class="ft-screen__tag"><span class="mt-step mt-step--t">T</span> Kết quả phân tích · <span id="an-product"></span></div>
           <div class="ft-results">
-            <div class="ft-ai-off" id="an-aiOff" hidden><span>⚠️ Chưa kết nối được trợ lý AI. Các phần tự tính và tự kiểm chứng vẫn dùng được.</span> <button type="button" class="btn ft-btn-sm" id="an-retryAi" style="margin-left:8px;">↻ Thử lại AI</button></div>
+            <div class="ft-ai-off" id="an-aiOff" hidden><span id="an-aiErrMsg">⚠️ Chưa kết nối được trợ lý AI. Các phần tự tính và tự kiểm chứng vẫn dùng được.</span> <button type="button" class="btn ft-btn-sm" id="an-retryAi" style="margin-left:8px;">↻ Thử lại AI</button></div>
 
             <div class="ft-block"><div class="ft-block__head"><span class="ft-block__n">1</span><b>Quy đổi giá</b><span class="mt-who mt-who--web">Website tự tính</span></div>
               <div class="ft-conv" id="an-conv"></div></div>
@@ -3229,7 +3229,7 @@ const MG_OBSTACLE_NAMES = { hole: 'Hố', bush: 'Bụi gai', monster: 'Quái v�
   const DURATION = 600;          // khoảng dừng 10 phút (giây)
   const BREATH = 10;             // màn "Hít thở 10 giây"
   const NUDGE_WAIT_MS = 3000;    // chờ câu hỏi AI tối đa 3 giây, quá thì dùng câu có sẵn
-  const AI_TIMEOUT_MS = 65000;   // chờ tối đa 65 giây (đủ cho máy chủ Render khởi động & Gemini phân tích)
+  const AI_TIMEOUT_MS = 75000;   // chờ tối đa 75 giây (đủ cho máy chủ Render khởi động & Gemini phân tích)
   const WANT_SHARE = 0.3;        // ngăn MUỐN = 30% tiền tiêu vặt tháng
   const BANH_MI = 15000, TRA_SUA = 25000;
   /* Giới hạn ô nhập tiền (phù hợp học sinh THPT); vượt giới hạn thì không nhận và báo ngay dưới ô */
@@ -3664,6 +3664,8 @@ const MG_OBSTACLE_NAMES = { hole: 'Hố', bush: 'Bụi gai', monster: 'Quái v�
     } catch (e) {
       if (my !== aiReq) return;
       S.aiErr = true;
+      const reason = e && e.name === 'AbortError' ? 'Hết thời gian chờ phản hồi từ máy chủ' : (e && e.message ? e.message : 'Lỗi kết nối mạng');
+      if ($('aiErrMsg')) $('aiErrMsg').textContent = '⚠️ Chưa kết nối được trợ lý AI (' + reason + '). Các phần tự tính và tự kiểm chứng vẫn dùng được.';
     } finally {
       clearTimeout(aiSlowTimer);
     }
@@ -3873,7 +3875,12 @@ const MG_OBSTACLE_NAMES = { hole: 'Hố', bush: 'Bụi gai', monster: 'Quái v�
       }, W.AI_TIMEOUT_MS);
       if (my !== st.req) return;
       st.ai = W.sanitizeAI(data);
-    } catch (e) { if (my !== st.req) return; st.aiErr = true; }
+    } catch (e) {
+      if (my !== st.req) return;
+      st.aiErr = true;
+      const reason = e && e.name === 'AbortError' ? 'Hết thời gian chờ phản hồi từ máy chủ' : (e && e.message ? e.message : 'Lỗi kết nối mạng');
+      if ($('aiErrMsg')) $('aiErrMsg').textContent = '⚠️ Chưa kết nối được trợ lý AI (' + reason + '). Các phần tự tính và tự kiểm chứng vẫn dùng được.';
+    }
     finally { clearTimeout(anSlowTimer); }
     renderAI();
   }
