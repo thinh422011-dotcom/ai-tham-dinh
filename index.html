@@ -1775,7 +1775,7 @@ h3.block-title { font-family:var(--display); font-weight:400; font-size:25px; le
 
           <!-- 8 khối kết quả, đúng thứ tự đặc tả -->
           <div class="ft-results" id="ft-results" hidden>
-            <div class="ft-ai-off" id="ft-aiOff" hidden>⚠️ Chưa kết nối được trợ lý AI. Các phần tự tính và tự kiểm chứng vẫn dùng được, đồng hồ 10 phút vẫn chạy.</div>
+            <div class="ft-ai-off" id="ft-aiOff" hidden><span>⚠️ Chưa kết nối được trợ lý AI. Các phần tự tính và tự kiểm chứng vẫn dùng được, đồng hồ 10 phút vẫn chạy.</span> <button type="button" class="btn ft-btn-sm" id="ft-retryAi" style="margin-left:8px;">↻ Thử lại AI</button></div>
 
             <div class="ft-block"><div class="ft-block__head"><span class="ft-block__n">1</span><b>Quy đổi giá</b><span class="mt-who mt-who--web">Website tự tính</span></div>
               <div class="ft-conv" id="ft-conv"></div></div>
@@ -1929,7 +1929,7 @@ h3.block-title { font-family:var(--display); font-weight:400; font-size:25px; le
         <div class="card ft-screen an-out" id="an-results" hidden>
           <div class="ft-screen__tag"><span class="mt-step mt-step--t">T</span> Kết quả phân tích · <span id="an-product"></span></div>
           <div class="ft-results">
-            <div class="ft-ai-off" id="an-aiOff" hidden>⚠️ Chưa kết nối được trợ lý AI. Các phần tự tính và tự kiểm chứng vẫn dùng được.</div>
+            <div class="ft-ai-off" id="an-aiOff" hidden><span>⚠️ Chưa kết nối được trợ lý AI. Các phần tự tính và tự kiểm chứng vẫn dùng được.</span> <button type="button" class="btn ft-btn-sm" id="an-retryAi" style="margin-left:8px;">↻ Thử lại AI</button></div>
 
             <div class="ft-block"><div class="ft-block__head"><span class="ft-block__n">1</span><b>Quy đổi giá</b><span class="mt-who mt-who--web">Website tự tính</span></div>
               <div class="ft-conv" id="an-conv"></div></div>
@@ -3229,7 +3229,7 @@ const MG_OBSTACLE_NAMES = { hole: 'Hố', bush: 'Bụi gai', monster: 'Quái v�
   const DURATION = 600;          // khoảng dừng 10 phút (giây)
   const BREATH = 10;             // màn "Hít thở 10 giây"
   const NUDGE_WAIT_MS = 3000;    // chờ câu hỏi AI tối đa 3 giây, quá thì dùng câu có sẵn
-  const AI_TIMEOUT_MS = 15000;   // AI chậm quá 15 giây → báo "Chưa kết nối được trợ lý AI"
+  const AI_TIMEOUT_MS = 65000;   // chờ tối đa 65 giây (đủ cho máy chủ Render khởi động & Gemini phân tích)
   const WANT_SHARE = 0.3;        // ngăn MUỐN = 30% tiền tiêu vặt tháng
   const BANH_MI = 15000, TRA_SUA = 25000;
   /* Giới hạn ô nhập tiền (phù hợp học sinh THPT); vượt giới hạn thì không nhận và báo ngay dưới ô */
@@ -3439,7 +3439,7 @@ const MG_OBSTACLE_NAMES = { hole: 'Hố', bush: 'Bụi gai', monster: 'Quái v�
     if (stash || stashPromise) return stashPromise;
     stashPromise = (async () => {
       try {
-        const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 20000);
+        const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 35000);
         const res = await fetch(API_URL + '/api/nudge', {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
           body: JSON.stringify({ product_name: S.t.name, user_need: S.a2, avoid: getRecent() }),
@@ -3616,30 +3616,60 @@ const MG_OBSTACLE_NAMES = { hole: 'Hố', bush: 'Bụi gai', monster: 'Quái v�
       checks: (Array.isArray(d.self_checks) ? d.self_checks : []).map(cleanAI).filter(Boolean).slice(0, 3),
     };
   }
-  let aiReq = 0;
+  let aiReq = 0, aiSlowTimer = 0, aiSlow = false;
+  async function fetchJsonWithRetry(url, payload, timeoutMs) {
+    let lastErr;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
+          body: JSON.stringify(payload),
+        });
+        clearTimeout(t);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Lỗi máy chủ');
+        return data;
+      } catch (e) {
+        clearTimeout(t);
+        lastErr = e;
+        if (attempt === 0 && e && e.name !== 'AbortError') {
+          await new Promise(r => setTimeout(r, 1200));
+          continue;
+        }
+        throw lastErr;
+      }
+    }
+  }
   async function callAI() {
     const my = ++aiReq;
-    S.ai = null; S.aiErr = false; renderAI();
+    S.ai = null; S.aiErr = false; aiSlow = false;
+    clearTimeout(aiSlowTimer);
+    renderAI();
+    aiSlowTimer = setTimeout(() => {
+      if (my === aiReq && !S.ai && !S.aiErr) {
+        aiSlow = true;
+        const msg = '<span class="ft-loadline">Trợ lý AI đang phân tích kỹ (có thể mất 20–40 giây nếu máy chủ vừa khởi động)…</span>';
+        $('range').innerHTML = msg; $('compare').innerHTML = msg;
+      }
+    }, 8000);
     try {
-      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), AI_TIMEOUT_MS);
-      const res = await fetch(API_URL + '/api/analyze', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
-        body: JSON.stringify({
-          product_name: S.t.name.trim(), product_url: S.t.url.trim() || null, listed_price: S.t.price,
-          condition: S.t.cond, user_need: S.a2.trim(), ad_text: S.adText.trim(), ticked_traps: S.iTraps,
-        }),
-      });
-      clearTimeout(t);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Lỗi máy chủ');
+      const data = await fetchJsonWithRetry(API_URL + '/api/analyze', {
+        product_name: S.t.name.trim(), product_url: S.t.url.trim() || null, listed_price: S.t.price,
+        condition: S.t.cond, user_need: S.a2.trim(), ad_text: S.adText.trim(), ticked_traps: S.iTraps,
+      }, AI_TIMEOUT_MS);
       if (my !== aiReq) return;
       S.ai = sanitizeAI(data);
     } catch (e) {
       if (my !== aiReq) return;
       S.aiErr = true;
+    } finally {
+      clearTimeout(aiSlowTimer);
     }
     save(); renderAI();
   }
+  if ($('retryAi')) $('retryAi').addEventListener('click', callAI);
   $('analyze').addEventListener('click', () => {
     const err = !S.t.name.trim() ? 'Bạn nhập tên sản phẩm nhé.'
       : !price() ? 'Bạn nhập giá người bán đưa ra nhé.'
@@ -3735,15 +3765,15 @@ const MG_OBSTACLE_NAMES = { hole: 'Hố', bush: 'Bụi gai', monster: 'Quái v�
 
   /* Dùng chung với tab "AI phân tích" (mục J) */
   window.W10 = { TRAPS, LIMIT, KEY, store, num, fmt, fmt1, esc: escapeHtml, moneyInput, okMoney, sanitizeAI,
-    API_URL, AI_TIMEOUT_MS, WANT_SHARE, BANH_MI, TRA_SUA, DEFAULT_CHECKS };
+    fetchJsonWithRetry, API_URL, AI_TIMEOUT_MS, WANT_SHARE, BANH_MI, TRA_SUA, DEFAULT_CHECKS };
 
   /* ---------- 14. KHỞI ĐỘNG ---------- */
   fillAll(); updateDataCount(); showStep();
-  /* Mở tab lần đầu: đánh thức máy chủ + nạp sẵn câu hỏi cho màn "Hít thở 10 giây" */
+  /* Đánh thức máy chủ Render ngay khi mở web/Mini App để giảm thời gian chờ AI */
+  fetch(API_URL + '/health').catch(() => {});
   let warmed = false;
   function onShow() {
     if (warmed || panel.hidden) return; warmed = true;
-    fetch(API_URL + '/health').catch(() => {});
     setTimeout(prefetchNudge, 300);
   }
   new MutationObserver(onShow).observe(panel, { attributes: true, attributeFilter: ['hidden'] });
@@ -3825,23 +3855,29 @@ const MG_OBSTACLE_NAMES = { hole: 'Hố', bush: 'Bụi gai', monster: 'Quái v�
     $('checks').innerHTML = checks.map(c => '<li>' + W.esc(c) + '</li>').join('');
     renderTraps();
   }
+  let anSlowTimer = 0;
   async function callAI() {
-    const my = ++st.req; st.ai = null; st.aiErr = false; renderAI();
+    const my = ++st.req; st.ai = null; st.aiErr = false;
+    clearTimeout(anSlowTimer);
+    renderAI();
+    anSlowTimer = setTimeout(() => {
+      if (my === st.req && !st.ai && !st.aiErr) {
+        const msg = '<span class="ft-loadline">Trợ lý AI đang phân tích kỹ (có thể mất 20–40 giây nếu máy chủ vừa khởi động)…</span>';
+        $('range').innerHTML = msg; $('compare').innerHTML = msg;
+      }
+    }, 8000);
     try {
-      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), W.AI_TIMEOUT_MS);
-      const res = await fetch(W.API_URL + '/api/analyze', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal,
-        body: JSON.stringify({ product_name: $('name').value.trim(), product_url: $('url').value.trim() || null, listed_price: $('price').value,
-          condition: $('cond').value, user_need: $('need').value.trim(), ad_text: $('ad').value.trim(), ticked_traps: [] }),
-      });
-      clearTimeout(t);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Lỗi máy chủ');
+      const data = await W.fetchJsonWithRetry(W.API_URL + '/api/analyze', {
+        product_name: $('name').value.trim(), product_url: $('url').value.trim() || null, listed_price: $('price').value,
+        condition: $('cond').value, user_need: $('need').value.trim(), ad_text: $('ad').value.trim(), ticked_traps: [],
+      }, W.AI_TIMEOUT_MS);
       if (my !== st.req) return;
       st.ai = W.sanitizeAI(data);
     } catch (e) { if (my !== st.req) return; st.aiErr = true; }
+    finally { clearTimeout(anSlowTimer); }
     renderAI();
   }
+  if ($('retryAi')) $('retryAi').addEventListener('click', callAI);
   $('go').addEventListener('click', () => {
     const L = W.LIMIT;
     const err = !$('name').value.trim() ? 'Bạn nhập tên sản phẩm nhé.'
