@@ -1,0 +1,105 @@
+name: Build WAIT-10 Mini App (APK)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'Tự động phát hành bản tải mới nhất (GitHub Release)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Đóng gói file WAIT10-miniapp.apk
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Tải mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Đồng bộ giao diện web mới nhất vào gói Android
+        run: |
+          mkdir -p android-app/app/src/main/assets/www/static
+          cp index.html android-app/app/src/main/assets/www/index.html
+          if [ -d "static" ]; then
+            cp -r static/* android-app/app/src/main/assets/www/static/
+          fi
+
+      - name: Cài đặt Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Thiết lập Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Chuẩn bị khóa ký APK (Release Keystore)
+        id: keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KS_FILE="$RUNNER_TEMP/wait10-release.jks"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$KS_FILE"
+            echo "KEYSTORE_PATH=$KS_FILE" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          else
+            # Tự sinh khóa ký để file APK cài trực tiếp được ngay trên điện thoại Android
+            keytool -genkeypair -v \
+              -keystore "$KS_FILE" \
+              -storetype PKCS12 \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias wait10 \
+              -storepass wait10sonla2026 \
+              -keypass wait10sonla2026 \
+              -dname "CN=WAIT-10 Mini App, OU=THPT Chuyen Son La, O=WAIT-10, L=Son La, C=VN"
+            echo "KEYSTORE_PATH=$KS_FILE" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=wait10sonla2026" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=wait10" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=wait10sonla2026" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build file APK (Release tối ưu dung lượng)
+        working-directory: android-app
+        run: gradle assembleRelease --no-daemon
+
+      - name: Đổi tên file APK cho gọn đẹp
+        run: |
+          mkdir -p dist
+          cp android-app/app/build/outputs/apk/release/app-release.apk dist/WAIT10-miniapp.apk
+          ls -lh dist/WAIT10-miniapp.apk
+
+      - name: Lưu file APK vào GitHub Actions Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: WAIT10-miniapp-apk
+          path: dist/WAIT10-miniapp.apk
+          retention-days: 90
+
+      - name: Phát hành link tải trực tiếp (GitHub Release)
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.create_release)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'latest-apk' }}
+          name: "WAIT-10 Mini App (Android APK)"
+          body: |
+            ## Tải Mini App WAIT-10 cho Android
+            - Bấm vào file **WAIT10-miniapp.apk** bên dưới để tải trực tiếp (không cần CH Play).
+            - Mở file vừa tải → chọn **Cho phép cài đặt từ nguồn không xác định** (nếu máy hỏi) → **Cài đặt**.
+            - Giao diện, WAIT-10 và Mini Game chạy được ngay cả khi không có mạng; Trợ lý AI kết nối tự động tới máy chủ WAIT-10.
+          files: dist/WAIT10-miniapp.apk
+          make_latest: true
