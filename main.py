@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 import random
@@ -25,7 +26,9 @@ app.add_middleware(
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 if not GEMINI_API_KEY:
     raise RuntimeError("Thiếu biến môi trường GEMINI_API_KEY")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.6-flash")
+# Đổi mặc định từ "gemini-3.6-flash" (không tồn tại) sang "gemini-2.5-flash"
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"]
 
 BASE_DIR = Path(__file__).parent
 STATIC_DIR = BASE_DIR / "static"
@@ -44,6 +47,51 @@ def too_many(ip: str) -> bool:
     return len(arr) > 12
 
 client = genai.Client(api_key=GEMINI_API_KEY)
+
+
+async def generate_fast(prompt: str, *, json_mode: bool, temperature: float, max_tokens: int):
+    """Gọi Gemini ưu tiên tốc độ (tắt/giảm thinking để trả lời trong 2-5 giây thay vì treo >60s).
+    Tự động dự phòng nếu model hiện tại không hỗ trợ thinking_budget=0 hoặc bị quá tải."""
+    candidates = []
+    for m in [GEMINI_MODEL, *FALLBACK_MODELS]:
+        if m and m not in candidates:
+            candidates.append(m)
+
+    base_kwargs = {"temperature": temperature, "max_output_tokens": max_tokens}
+    if json_mode:
+        base_kwargs["response_mime_type"] = "application/json"
+
+    # Danh sách cấu hình thinking từ nhanh nhất → tương thích rộng nhất
+    thinking_attempts = []
+    if hasattr(types, "ThinkingConfig"):
+        thinking_attempts.append(types.ThinkingConfig(thinking_budget=0))
+        thinking_attempts.append(types.ThinkingConfig(thinking_budget=128))
+    thinking_attempts.append(None)
+
+    last_err = None
+    for model_name in candidates:
+        for tc in thinking_attempts:
+            cfg_kwargs = dict(base_kwargs)
+            if tc is not None:
+                cfg_kwargs["thinking_config"] = tc
+            try:
+                return await asyncio.wait_for(
+                    client.aio.models.generate_content(
+                        model=model_name,
+                        contents=prompt,
+                        config=types.GenerateContentConfig(**cfg_kwargs),
+                    ),
+                    timeout=22.0,
+                )
+            except Exception as e:
+                last_err = e
+                msg = str(e).lower()
+                # Lỗi do model không hỗ trợ thinking_budget -> thử cấu hình thinking tiếp theo cùng model
+                if tc is not None and any(k in msg for k in ("thinking", "budget", "invalid_argument", "unsupported")):
+                    continue
+                # Lỗi timeout, 404 model không tồn tại, 429/503 quá tải -> chuyển sang model dự phòng
+                break
+    raise last_err or RuntimeError("Không gọi được mô hình AI.")
 
 
 class ProductRequest(BaseModel):
@@ -110,7 +158,7 @@ def favicon():
 
 @app.get("/health")
 def health():
-    return {"status": "Server Python đang hoạt động bình thường!"}
+    return {"status": "Server Python đang hoạt động bình thường!", "model": GEMINI_MODEL}
 
 
 @app.post("/api/analyze")
@@ -177,10 +225,8 @@ Trả về DUY NHẤT một JSON hợp lệ (không markdown) đúng cấu trúc
 }}
 Chỉ đưa vào extra_traps những chiêu CHƯA có trong danh sách học sinh đã tự nhận ra và có dấu hiệu rõ trong lời quảng cáo."""
 
-        response = await client.aio.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=prompt,
-            config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.4),
+        response = await generate_fast(
+            prompt, json_mode=True, temperature=0.4, max_tokens=900
         )
 
         raw_text = (response.text or "").strip()
@@ -285,10 +331,8 @@ Mã ngẫu nhiên để đa dạng hóa: {seed}
 Chỉ trả về duy nhất câu hỏi, không dấu ngoặc kép, không giải thích."""
 
     try:
-        response = await client.aio.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=prompt,
-            config=types.GenerateContentConfig(temperature=1.3),
+        response = await generate_fast(
+            prompt, json_mode=False, temperature=1.2, max_tokens=120
         )
         text = (response.text or "").strip().splitlines()[0].strip().strip('"“”').strip()
         text = filter_text(text)
