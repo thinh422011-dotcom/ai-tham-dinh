@@ -8,12 +8,15 @@ Giáo viên hướng dẫn: Nguyễn Cao Dư
 
 ## Thành phần
 
-| File | Vai trò |
+| File / Thư mục | Vai trò |
 |---|---|
-| `index.html` | Toàn bộ website: Tổng quan, Phương pháp, WAIT-10, AI phân tích, Mini Game |
-| `main.py` | Máy chủ FastAPI: trả trang web và gọi trợ lý AI Gemini (`/api/analyze`, `/api/nudge`, `/health`) |
+| `index.html` | Toàn bộ giao diện Mini App: Tổng quan, Phương pháp, WAIT-10, AI phân tích, Mini Game, thanh điều hướng mobile & popup tải app |
+| `main.py` | Máy chủ FastAPI: phục vụ Mini App (PWA), icon tĩnh và gọi trợ lý AI Gemini (`/api/analyze`, `/api/nudge`, `/health`) |
+| `manifest.webmanifest`, `sw.js`, `static/icons/` | Thành phần PWA giúp cài 1 chạm trên máy tính/điện thoại và dùng được khi mất mạng (Offline) |
+| `android-app/`, `.github/workflows/build-apk.yml` | Gói Android thuần và quy trình GitHub Actions tự động xuất file `WAIT10-miniapp.apk` |
+| `HUONG_DAN_MINI_APP.md` | Hướng dẫn chi tiết cách xuất file `.APK` trên GitHub và cài Mini App trên PC, Android, iOS |
 | `requirements.txt` | Thư viện Python cần cài |
-| `.gitignore` | Không đưa file `.env` (chứa khóa API) lên GitHub |
+| `.gitignore` | Không đưa file `.env` (chứa khóa API) và tệp build tạm lên GitHub |
 
 ## Chạy thử trên máy
 

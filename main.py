@@ -7,6 +7,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from google import genai
 from google.genai import types
@@ -27,6 +28,9 @@ if not GEMINI_API_KEY:
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.6-flash")
 
 BASE_DIR = Path(__file__).parent
+STATIC_DIR = BASE_DIR / "static"
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 # Giới hạn đơn giản: tối đa 12 lượt gọi AI / phút / IP (mỗi lần phân tích gọi 2 lượt)
 _hits: dict[str, list[float]] = {}
@@ -78,7 +82,30 @@ def to_int(v) -> int:
 
 @app.get("/")
 def home():
-    return FileResponse(BASE_DIR / "index.html")
+    return FileResponse(BASE_DIR / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/manifest.webmanifest")
+def manifest():
+    return FileResponse(
+        BASE_DIR / "manifest.webmanifest",
+        media_type="application/manifest+json",
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
+@app.get("/sw.js")
+def service_worker():
+    return FileResponse(
+        BASE_DIR / "sw.js",
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
+    )
+
+
+@app.get("/favicon.svg")
+def favicon():
+    return FileResponse(STATIC_DIR / "icons" / "favicon.svg", media_type="image/svg+xml")
 
 
 @app.get("/health")

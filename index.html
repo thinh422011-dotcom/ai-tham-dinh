@@ -2,12 +2,21 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#161b45">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c1c">
+<meta name="application-name" content="WAIT-10">
+<meta name="description" content="Mini App can thiệp số WAIT-10 tích hợp trợ lý AI giúp học sinh THPT suy nghĩ 10 phút trước khi mua sắm bốc đồng.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WAIT-10">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/static/icons/favicon.svg">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<title>WAIT-10 – Ứng dụng thực nghiệm</title>
+<title>WAIT-10 – Mini App thực nghiệm</title>
 <style>
 /* =========================================================
    0. BIẾN MÀU & KÍCH THƯỚC (đổi màu toàn trang tại đây)
@@ -31,8 +40,8 @@
 }
 
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
-body { font-family: var(--font); color: var(--ink); background: var(--bg); line-height: 1.6; font-size: 16px; }
+html, body { height: 100%; margin: 0; overscroll-behavior-y: contain; }
+body { font-family: var(--font); color: var(--ink); background: var(--bg); line-height: 1.6; font-size: 16px; -webkit-tap-highlight-color: transparent; }
 button { font: inherit; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -352,7 +361,7 @@ h3.block-title { font-size: 19px; margin: 32px 0 12px; }
 
 @media (max-width: 1100px) { .ft-conv { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) {
-  .ft-bar { top: 61px; }               /* nằm ngay dưới thanh menu của điện thoại */
+  .ft-bar { top: calc(62px + env(safe-area-inset-top, 0px)); } /* nằm ngay dưới thanh menu của điện thoại */
   .ft-fields, .ft-two, .ft-traps { grid-template-columns: 1fr; }
   .ft-clock__time { font-size: 21px; }
   .ft-clock__note { display: none; }
@@ -796,13 +805,27 @@ button.mt-flow__step::after { content: none !important; }
   .content { padding: 28px 28px 40px; }
 }
 
-/* Điện thoại (≤ 860px): sidebar thành drawer trượt từ trái */
-@media (max-width: 860px) {
-  .topbar { display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 20; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
-  .topbar__menu { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 18px; }
-  .topbar__title { font-weight: 700; }
+/* Mặc định ẩn trên máy tính (chỉ hiện ở mobile ≤ 860px) */
+.bottomnav { display: none; }
+.topbar__install { display: none; }
 
-  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; height: 100%; width: 280px; flex: none; transform: translateX(-100%); transition: transform .22s ease; box-shadow: 0 0 40px rgba(15,23,42,.2); }
+/* Điện thoại (≤ 860px): sidebar thành drawer trượt từ trái + thanh tab dưới đáy chuẩn Mini App */
+@media (max-width: 860px) {
+  .topbar { display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 20; padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .topbar__menu { width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 18px; flex: 0 0 38px; display: grid; place-items: center; }
+  .topbar__brand { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+  .topbar__logo { display: flex; gap: 2px; flex: 0 0 auto; }
+  .topbar__logo span { width: 6px; height: 18px; border-radius: 3px; display: block; }
+  .topbar__title { font-weight: 700; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15.5px; }
+  .topbar__install {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 11px; border-radius: 99px; border: 0;
+    background: var(--accent); color: #fff; font-weight: 700; font-size: 13px;
+    white-space: nowrap; flex: 0 0 auto;
+  }
+  .topbar__install[hidden] { display: none; }
+
+  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; height: 100%; width: 280px; flex: none; transform: translateX(-100%); transition: transform .22s ease; box-shadow: 0 0 40px rgba(15,23,42,.2); padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
   .app.is-drawer-open .sidebar { transform: none; }
   .scrim { position: fixed; inset: 0; background: rgba(15,23,42,.4); z-index: 25; }
   .scrim[hidden] { display: none; }
@@ -816,12 +839,60 @@ button.mt-flow__step::after { content: none !important; }
   .app.is-collapsed .sidebar__brand { justify-content: flex-start; padding: 18px 16px; }
   .app.is-collapsed .brand__logo span { width: 18px; font-size: 13px; }
 
-  .content { padding: 22px 16px 36px; }
+  .content { padding: 22px 16px calc(88px + env(safe-area-inset-bottom, 0px)); }
   .panel__title { font-size: 24px; }
   .grid--2, .grid--3 { grid-template-columns: 1fr; }
   .game__stage { min-height: 380px; padding: 24px 14px; }
   .game__answers { grid-template-columns: 1fr; }
+
+  /* Thanh điều hướng dưới đáy (Bottom Navigation Bar) */
+  .bottomnav {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 24;
+    background: var(--surface); border-top: 1px solid var(--line);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  .bnav__item {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border: 0; background: transparent; color: var(--mute);
+    padding: 5px 2px; border-radius: 8px; font-size: 11px; font-weight: 700; min-width: 0;
+  }
+  .bnav__icon { font-size: 17px; line-height: 1.1; width: 32px; height: 22px; border-radius: 99px; display: grid; place-items: center; }
+  .bnav__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .bnav__item.is-active { color: var(--accent); font-weight: 800; }
 }
+
+/* =========================================================
+   6. MINI APP: NÚT CÀI ĐẶT, THANH OFFLINE, HỘP THOẠI TẢI APP
+   ========================================================= */
+.sidebar__btn--install { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.sidebar__btn--install[hidden] { display: none; }
+.offline-bar {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 8px 14px; background: #fff4e5; border-bottom: 1px solid #f7d7a8;
+  color: #7c3d00; font-size: 13.5px; font-weight: 700; text-align: center;
+}
+.offline-bar[hidden] { display: none; }
+.inst-hero {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px; margin-top: 12px;
+  border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line);
+}
+.inst-hero__icon { width: 64px; height: 64px; border-radius: 14px; flex: 0 0 64px; object-fit: cover; }
+.inst-hero__info { min-width: 0; }
+.inst-hero__name { font-size: 18px; font-weight: 800; color: var(--ink); line-height: 1.25; }
+.inst-hero__sub { font-size: 13.5px; color: var(--mute); margin: 2px 0 7px; }
+.inst-hero__tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.inst-hero__tags span { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+.inst-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin-top: 12px; background: var(--surface); }
+.inst-card--hi { border: 2px solid var(--accent); }
+.inst-card h4 { margin: 0 0 6px !important; font-size: 15.5px; display: flex; align-items: center; gap: 8px; }
+.inst-card p { margin: 0 0 10px; font-size: 14.5px; color: var(--mute); }
+.inst-card ol { margin: 0; padding-left: 20px; font-size: 14px; color: var(--mute); }
+.inst-card ol li { margin-bottom: 4px; }
+.inst-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.inst-note { margin-top: 12px !important; font-size: 13px !important; color: var(--mute); }
+.is-standalone .sidebar__btn--install, .is-standalone .topbar__install { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
@@ -951,12 +1022,41 @@ h3.block-title { font-family:var(--display); font-weight:400; font-size:25px; le
 .modal__head h2 { font-family:var(--display); font-weight:400; letter-spacing:.8px; }
 .modal__close { background:var(--gold); border:2px solid var(--black); color:var(--black); }
 
-/* ----- Mobile ----- */
+/* ----- Mobile & Mini App phong cách UNBOUND ----- */
+.sidebar__btn--install { background:var(--gold); color:var(--black); border:2px solid var(--black); box-shadow:3px 3px 0 var(--peri); font-weight:800; }
+.sidebar__btn--install:hover { background:#ff9a2e; }
+.offline-bar { background:var(--gold); color:var(--black); border-bottom:3px solid var(--black); }
+.inst-hero { background:var(--navy); border:3px solid var(--black); box-shadow:5px 5px 0 var(--gold); border-radius:8px;
+  background-image:radial-gradient(rgba(122,146,236,.35) 1.3px,transparent 1.7px),linear-gradient(125deg,#27327f,#161b45 75%); background-size:9px 9px,auto; }
+.inst-hero__icon { border-radius:12px; border:2px solid var(--black); box-shadow:3px 3px 0 var(--gold); }
+.inst-hero__name { font-family:var(--display); font-weight:400; font-size:24px; letter-spacing:.8px; color:var(--peri); }
+.inst-hero__sub { color:#e4eaff; }
+.inst-hero__tags span { background:var(--gold); color:var(--black); border:1.5px solid var(--black); border-radius:4px; }
+.inst-card { background:#fffdf5; border:2.5px solid var(--black); border-radius:8px; box-shadow:4px 4px 0 var(--black); }
+.inst-card--hi { box-shadow:4px 4px 0 var(--gold), 6px 6px 0 var(--black); }
+
 .topbar { background:#0a0c1c; color:#f6f2e4; border-bottom:3px solid var(--gold); }
+.topbar__menu { background:#161b45; color:var(--gold); border:2px solid var(--gold); border-radius:6px; }
+.topbar__logo span { border:1.5px solid #0a0c1c; box-shadow:1.5px 1.5px 0 var(--gold); border-radius:2px; }
+.topbar__title { font-family:var(--display); font-weight:400; letter-spacing:.6px; font-size:18px; color:var(--peri); }
+.topbar__install { background:var(--gold); color:var(--black); border:2px solid var(--black); border-radius:5px; box-shadow:2px 2px 0 var(--peri); font-weight:800; }
+.topbar__install:hover { background:#ff9a2e; }
+
 @media (max-width:860px) {
-  .app:not(.is-wide) .content,.app.is-wide .content { width:calc(100% - 20px); margin:12px 10px; padding:20px 16px 32px; box-shadow:5px 5px 0 var(--black); }
+  .app:not(.is-wide) .content,.app.is-wide .content { width:calc(100% - 20px); margin:12px 10px calc(82px + env(safe-area-inset-bottom, 0px)); padding:20px 16px 32px; box-shadow:5px 5px 0 var(--black); }
   .panel__head { padding:18px 16px; }
   .panel__head::before,.panel__head::after { display:none; }
+  .bottomnav {
+    background:#0a0c1c; border-top:3px solid var(--gold);
+    box-shadow:0 -4px 16px rgba(10,12,28,.5);
+    gap:4px; padding:7px 6px calc(7px + env(safe-area-inset-bottom, 0px));
+  }
+  .bnav__item { color:#b9caff; border:2px solid transparent; border-radius:6px; padding:4px 2px; transition:background .12s, transform .12s; }
+  .bnav__item.is-active {
+    background:var(--gold); color:var(--black); border-color:var(--black);
+    box-shadow:2px 2px 0 var(--peri); transform:skewX(-5deg);
+  }
+  .bnav__item.is-active > * { transform:skewX(5deg); }
 }
 @media (prefers-reduced-motion:reduce) { .btn { transition:none; } }
 </style>
@@ -1069,6 +1169,9 @@ h3.block-title { font-family:var(--display); font-weight:400; font-size:25px; le
 
     <!-- Chân sidebar -->
     <div class="sidebar__footer">
+      <button class="sidebar__btn sidebar__btn--install" id="btnInstallApp" title="Tải Mini App về máy">
+        <span class="nav__icon" aria-hidden="true">⬇</span><span class="btn__text">Tải Mini App</span>
+      </button>
       <button class="sidebar__btn" id="btnInfo" title="Thông tin & Nguồn">
         <span class="nav__icon" aria-hidden="true">ⓘ</span><span class="btn__text">Thông tin &amp; Nguồn</span>
       </button>
@@ -1082,11 +1185,21 @@ h3.block-title { font-family:var(--display); font-weight:400; font-size:25px; le
        KHUNG NỘI DUNG BÊN PHẢI (mỗi lần chỉ hiện 1 <section>)
        ===================================================== -->
   <div class="main">
-    <!-- Thanh trên cùng: CHỈ hiện trên mobile, có nút mở menu (drawer) -->
+    <!-- Thanh trên cùng: CHỈ hiện trên mobile, có nút mở menu (drawer), logo WAIT & nút tải Mini App -->
     <header class="topbar">
       <button class="topbar__menu" id="btnMenu" aria-label="Mở menu" aria-controls="sidebar" aria-expanded="false">☰</button>
-      <span class="topbar__title" id="topbarTitle">WAIT-10</span>
+      <div class="topbar__brand">
+        <div class="topbar__logo" aria-hidden="true">
+          <span style="background:var(--c-w)"></span><span style="background:var(--c-a)"></span><span style="background:var(--c-i)"></span><span style="background:var(--c-t)"></span>
+        </div>
+        <span class="topbar__title" id="topbarTitle">WAIT-10</span>
+      </div>
+      <button class="topbar__install" id="btnInstallTop" aria-label="Tải Mini App">⬇ Tải App</button>
     </header>
+    <!-- Thanh báo khi mất kết nối mạng -->
+    <div class="offline-bar" id="offlineBar" role="status" hidden>
+      📡 Đang ở chế độ ngoại tuyến — Bạn vẫn dùng được WAIT-10, tài liệu &amp; Mini Game (riêng Trợ lý AI cần mạng).
+    </div>
     <!-- Lớp phủ tối phía sau drawer trên mobile (bấm để đóng) -->
     <div class="scrim" id="scrim" hidden></div>
     <main class="content" id="content">
@@ -2000,7 +2113,85 @@ h3.block-title { font-family:var(--display); font-weight:400; font-size:25px; le
 
     </main>
   </div>
+
+  <!-- Thanh điều hướng dưới đáy (CHỈ hiện trên điện thoại ≤ 860px) -->
+  <nav class="bottomnav" aria-label="Điều hướng nhanh">
+    <button class="bnav__item" data-tab="overview">
+      <span class="bnav__icon" aria-hidden="true">◎</span><span class="bnav__label">Tổng quan</span>
+    </button>
+    <button class="bnav__item" data-tab="methodology">
+      <span class="bnav__icon" aria-hidden="true">☰</span><span class="bnav__label">Phương pháp</span>
+    </button>
+    <button class="bnav__item" data-tab="features">
+      <span class="bnav__icon" aria-hidden="true">◇</span><span class="bnav__label">WAIT-10</span>
+    </button>
+    <button class="bnav__item" data-tab="analysis">
+      <span class="bnav__icon" aria-hidden="true">✦</span><span class="bnav__label">AI</span>
+    </button>
+    <button class="bnav__item" data-tab="minigame">
+      <span class="bnav__icon" aria-hidden="true">▶</span><span class="bnav__label">Game</span>
+    </button>
+  </nav>
 </div>
+
+<!-- =====================================================
+     POPUP "TẢI MINI APP" (hỗ trợ PC, Android PWA/APK, iOS)
+     ===================================================== -->
+<dialog class="modal" id="installModal" aria-labelledby="installTitle">
+  <div class="modal__head">
+    <h2 id="installTitle">Tải Mini App WAIT-10</h2>
+    <button class="modal__close" id="installClose" aria-label="Đóng">✕</button>
+  </div>
+  <div class="modal__body">
+    <div class="inst-hero">
+      <img class="inst-hero__icon" src="/static/icons/icon-192.png" alt="Biểu tượng Mini App WAIT-10" width="64" height="64">
+      <div class="inst-hero__info">
+        <div class="inst-hero__name">WAIT-10</div>
+        <div class="inst-hero__sub">Dừng 10 phút trước khi mua · Mini App</div>
+        <div class="inst-hero__tags">
+          <span>Miễn phí</span><span>Chạy Offline</span><span>Không cần Store</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="inst-card inst-card--hi" id="instPwaCard">
+      <h4>💻📱 Cách 1 · Cài trực tiếp từ trình duyệt (Khuyên dùng)</h4>
+      <p id="instPwaDesc">Cài nhanh Mini App lên màn hình máy tính (Windows / macOS) hoặc điện thoại Android chỉ với 1 chạm, tự động cập nhật mỗi khi có bản mới.</p>
+      <div class="inst-actions">
+        <button class="btn btn--primary" id="btnPwaInstallNow" hidden>⬇ Cài đặt ngay (1 chạm)</button>
+      </div>
+      <ol id="instPwaManual">
+        <li>Trên <b>Máy tính (Chrome / Edge)</b>: bấm biểu tượng cài đặt <b>⊕</b> ở góc phải thanh địa chỉ → chọn <b>Cài đặt</b>.</li>
+        <li>Trên <b>Điện thoại Android (Chrome)</b>: bấm nút <b>⋮</b> góc trên bên phải → chọn <b>Thêm vào màn hình chính / Cài đặt ứng dụng</b>.</li>
+      </ol>
+    </div>
+
+    <div class="inst-card" id="instApkCard">
+      <h4>🤖 Cách 2 · Tải file cài đặt .APK (Android)</h4>
+      <p>Cài độc lập như ứng dụng Android thật mà không cần lên CH Play. Giao diện &amp; Mini Game chạy trực tiếp trên máy, cực mượt kể cả khi không có mạng.</p>
+      <div class="inst-actions">
+        <a class="btn btn--primary" id="btnApkDownload" href="#" target="_blank" rel="noopener" hidden>📦 Tải WAIT-10 (.APK)</a>
+        <span class="inst-note" id="instApkPending" style="margin:0!important;">Sau khi đẩy mã nguồn lên GitHub, gắn link Release <code>.apk</code> vào biến <code>APK_DOWNLOAD_URL</code> trong <code>index.html</code> để bật nút tải trực tiếp.</span>
+      </div>
+      <ol style="margin-top:10px;">
+        <li>Tải file <b>WAIT10-miniapp.apk</b> về điện thoại Android.</li>
+        <li>Mở file vừa tải → nếu máy hỏi, chọn <b>Cho phép cài đặt từ nguồn này</b> → bấm <b>Cài đặt</b>.</li>
+      </ol>
+    </div>
+
+    <div class="inst-card" id="instIosCard">
+      <h4>🍎 Cách 3 · Thêm lên iPhone / iPad (iOS)</h4>
+      <p>Apple không dùng file APK, bạn chỉ mất 5 giây trên trình duyệt <b>Safari</b> để tạo Mini App toàn màn hình:</p>
+      <ol>
+        <li>Mở trang web này bằng trình duyệt <b>Safari</b>.</li>
+        <li>Bấm nút <b>Chia sẻ (⬆)</b> ở thanh dưới màn hình.</li>
+        <li>Cuộn xuống chọn <b>Thêm vào Màn hình chính (Add to Home Screen)</b> → bấm <b>Thêm</b>.</li>
+      </ol>
+    </div>
+
+    <p class="inst-note">🔒 Quyền riêng tư: Mini App không thu thập danh tính hay ảnh người dùng; toàn bộ lượt WAIT-10 và xu Mini Game được lưu an toàn ngay trên máy của bạn.</p>
+  </div>
+</dialog>
 
 <!-- =====================================================
      POPUP "THÔNG TIN & NGUỒN" (mở bằng nút ở cuối sidebar)
@@ -2049,19 +2240,27 @@ const AUTO_COLLAPSE_TABS = ['minigame']; // tab tự thu gọn sidebar trên má
 
 const app = document.getElementById('app');
 const navItems = document.querySelectorAll('.nav__item');
+const bnavItems = document.querySelectorAll('.bnav__item');
 const mqMobile = window.matchMedia('(max-width: 860px)');
 let userCollapsed = false;               // trạng thái thu gọn do người dùng chọn
+let currentTab = TABS[0];
 
 /* =========================================================
    B. CHUYỂN TAB (chỉ hiện đúng 1 section)
    ========================================================= */
 function showTab(id) {
   if (!TABS.includes(id)) id = TABS[0];
+  currentTab = id;
   TABS.forEach(t => { document.getElementById(t).hidden = (t !== id); });
   navItems.forEach(btn => {
     const on = btn.dataset.tab === id;
     btn.classList.toggle('is-active', on);
     btn.setAttribute('aria-selected', on);
+  });
+  bnavItems.forEach(btn => {
+    const on = btn.dataset.tab === id;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-current', on ? 'page' : 'false');
   });
   app.classList.toggle('is-wide', WIDE_TABS.includes(id));
   setCollapsed(AUTO_COLLAPSE_TABS.includes(id) ? true : userCollapsed, false);
@@ -2073,6 +2272,7 @@ function showTab(id) {
   closeDrawer();
 }
 navItems.forEach(btn => btn.addEventListener('click', () => showTab(btn.dataset.tab)));
+bnavItems.forEach(btn => btn.addEventListener('click', () => showTab(btn.dataset.tab)));
 /* Mọi nút có data-goto="tên-tab" (lối tắt trong Mini Game) */
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-goto]');
@@ -3502,7 +3702,12 @@ const MG_OBSTACLE_NAMES = { hole: 'Hố', bush: 'Bụi gai', monster: 'Quái v�
     if (!rows.length) { $('dataMsg').textContent = 'Chưa có lượt nào.'; return; }
     const cols = Object.keys(rows[0]);
     const esc = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-    const csv = '﻿' + [cols.join(','), ...rows.map(r => cols.map(c => esc(r[c])).join(','))].join('\r\n');
+    const csv = '\uFEFF' + [cols.join(','), ...rows.map(r => cols.map(c => esc(r[c])).join(','))].join('\r\n');
+    if (window.Wait10Android && typeof window.Wait10Android.exportCsv === 'function') {
+      window.Wait10Android.exportCsv('wait10-du-lieu.csv', csv);
+      $('dataMsg').textContent = 'Đã mở hộp thoại lưu ' + rows.length + ' lượt.';
+      return;
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     a.download = 'wait10-du-lieu.csv'; document.body.appendChild(a); a.click(); a.remove();
@@ -3678,6 +3883,122 @@ const MG_OBSTACLE_NAMES = { hole: 'Hố', bush: 'Bụi gai', monster: 'Quái v�
    G. KHỞI ĐỘNG: mở tab theo #hash trên địa chỉ, mặc định Tổng quan
    ========================================================= */
 showTab(hashTab() || 'overview');
+
+/* =========================================================
+   K. MINI APP (PWA Service Worker, Cài đặt 1 chạm, Offline, Android Back)
+   ========================================================= */
+(function miniApp() {
+  /* Điền link tải file .apk từ GitHub Releases sau khi đẩy code lên GitHub
+     Ví dụ: 'https://github.com/ten-cua-ban/wait10/releases/latest/download/WAIT10-miniapp.apk' */
+  const APK_DOWNLOAD_URL = '';
+
+  const isNativeApk = Boolean(window.__WAIT10_NATIVE_APP__) || location.hostname === 'appassets.androidplatform.net';
+  const isStandalone = isNativeApk
+    || window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
+
+  if (isStandalone) {
+    document.documentElement.classList.add('is-standalone');
+  }
+
+  /* 1. Đăng ký Service Worker cho chế độ Offline (chỉ chạy khi mở qua HTTP/HTTPS web) */
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !isNativeApk) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+    });
+  }
+
+  /* 2. Thanh thông báo trạng thái mất mạng (Offline) */
+  const offlineBar = document.getElementById('offlineBar');
+  function syncOnline() {
+    if (offlineBar) offlineBar.hidden = navigator.onLine !== false;
+  }
+  window.addEventListener('online', syncOnline);
+  window.addEventListener('offline', syncOnline);
+  syncOnline();
+
+  /* 3. Cài đặt Mini App 1 chạm + Popup hướng dẫn PC / Android / iOS */
+  const installModal = document.getElementById('installModal');
+  const btnSidebar = document.getElementById('btnInstallApp');
+  const btnTop = document.getElementById('btnInstallTop');
+  const btnClose = document.getElementById('installClose');
+  const btnPwaNow = document.getElementById('btnPwaInstallNow');
+  const pwaManual = document.getElementById('instPwaManual');
+  const pwaDesc = document.getElementById('instPwaDesc');
+  const btnApk = document.getElementById('btnApkDownload');
+  const apkPending = document.getElementById('instApkPending');
+  const iosCard = document.getElementById('instIosCard');
+  const pwaCard = document.getElementById('instPwaCard');
+  const apkCard = document.getElementById('instApkCard');
+
+  if (APK_DOWNLOAD_URL && btnApk) {
+    btnApk.href = APK_DOWNLOAD_URL;
+    btnApk.hidden = false;
+    if (apkPending) apkPending.hidden = true;
+  }
+
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/i.test(ua);
+  if (isIOS && iosCard && pwaCard) {
+    iosCard.classList.add('inst-card--hi');
+    pwaCard.classList.remove('inst-card--hi');
+  } else if (isAndroid && apkCard) {
+    apkCard.classList.add('inst-card--hi');
+  }
+
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (btnPwaNow) btnPwaNow.hidden = false;
+    if (pwaManual) pwaManual.hidden = true;
+    if (pwaDesc) pwaDesc.textContent = 'Trình duyệt của bạn hỗ trợ cài Mini App trực tiếp ngay bây giờ. Bấm nút bên dưới để thêm WAIT-10 vào màn hình chính!';
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    document.documentElement.classList.add('is-standalone');
+    if (installModal && installModal.open) installModal.close();
+  });
+
+  async function triggerPwaInstall() {
+    if (!deferredPrompt) return false;
+    deferredPrompt.prompt();
+    try { await deferredPrompt.userChoice; } catch (e) {}
+    deferredPrompt = null;
+    if (btnPwaNow) btnPwaNow.hidden = true;
+    if (pwaManual) pwaManual.hidden = false;
+    return true;
+  }
+
+  function openInstallModal() {
+    closeDrawer();
+    if (installModal) installModal.showModal();
+  }
+
+  if (btnSidebar) btnSidebar.addEventListener('click', openInstallModal);
+  if (btnTop) btnTop.addEventListener('click', () => {
+    if (deferredPrompt && !isIOS) triggerPwaInstall();
+    else openInstallModal();
+  });
+  if (btnPwaNow) btnPwaNow.addEventListener('click', triggerPwaInstall);
+  if (btnClose) btnClose.addEventListener('click', () => installModal.close());
+  if (installModal) installModal.addEventListener('click', e => { if (e.target === installModal) installModal.close(); });
+
+  /* 4. Hỗ trợ nút Back vật lý trong APK Android */
+  window.__wait10HandleBack = function () {
+    if (app.classList.contains('is-drawer-open')) { closeDrawer(); return true; }
+    if (infoModal && infoModal.open) { infoModal.close(); return true; }
+    if (installModal && installModal.open) { installModal.close(); return true; }
+    const mgShop = document.getElementById('mg-shop');
+    if (mgShop && !mgShop.hidden) { mgShop.hidden = true; return true; }
+    const ftBreath = document.getElementById('ft-breath');
+    if (ftBreath && !ftBreath.hidden) { return true; }
+    if (currentTab !== 'overview') { showTab('overview'); return true; }
+    return false;
+  };
+})();
 </script>
 </body>
 </html>

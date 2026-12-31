@@ -3,3 +3,12 @@ __pycache__/
 *.pyc
 venv/
 .venv/
+
+# Android build & signing files
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+dist/
+*.keystore
+*.jks
